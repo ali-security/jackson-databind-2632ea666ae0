@@ -497,7 +497,18 @@ public class BuilderBasedDeserializer
             if (t == JsonToken.END_ARRAY && ctxt.isEnabled(DeserializationFeature.ACCEPT_EMPTY_ARRAY_AS_NULL_OBJECT)) {
                 return null;
             }
+            // To prevent unbounded nested arrays (same as `BeanDeserializer`),
+            //   check there is NOT another START_ARRAY lurking there..
+            if (p.currentToken() == JsonToken.START_ARRAY && ctxt.getObjectRecursionDepth() >= maxRecursionDepth) {
+                return handleNestedArrayForSingle(p, ctxt);
+            }
+            if (p.currentToken() == JsonToken.START_ARRAY){
+                ctxt.incObjectRecursionDepth();
+            } else {
+                ctxt.resetObjectRecursionDepth();
+            }
             final Object value = deserialize(p, ctxt);
+            ctxt.resetObjectRecursionDepth();
             if (p.nextToken() != JsonToken.END_ARRAY) {
                 handleMissingEndArrayForSingle(p, ctxt);
             }
