@@ -11,9 +11,14 @@ public class AccessFixTest extends BaseMapTest
     static class CauseBlockingSecurityManager
         extends SecurityManager
     {
+        // Only block the installing thread: surefire runs test classes in parallel,
+        // and a JVM-global block would break concurrent Mockito tests
+        private final Thread owner = Thread.currentThread();
+
         @Override
         public void checkPermission(Permission perm) throws SecurityException {
-            if ("suppressAccessChecks".equals(perm.getName())) {
+            if (Thread.currentThread() == owner
+                    && "suppressAccessChecks".equals(perm.getName())) {
                 throw new SecurityException("Cannot force permission: "+perm);
             }
         }
